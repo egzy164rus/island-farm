@@ -40,7 +40,15 @@ const VK_SAVE_VER = 85;
 const VK_skuOf = id => (typeof YA_SKU !== 'undefined' ? YA_SKU[id] : id) || id;
 
 /* ---------- 1. ИНИЦИАЛИЗАЦИЯ ---------- */
+let VKA_initPromise = null;
 async function VKA_init(){
+  /* Идемпотентность: init() и VKA_boot() зовут нас параллельно.
+     Второй вызов отдаёт тот же промис — VKWebAppInit уходит один раз. */
+  if (VKA_initPromise) return VKA_initPromise;
+  VKA_initPromise = VKA_initOnce();
+  return VKA_initPromise;
+}
+async function VKA_initOnce(){
   /* Внутри VK? Определяем по хосту + наличию моста.
      Для отладки: ?vk_debug=1 или localStorage.vkForce='1' */
   /* v93: КРИТИЧНО. Внутри VK Mini App игра живёт в iframe на github.io —

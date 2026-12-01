@@ -3755,6 +3755,20 @@ body.vk-light{background:#eef1ec;}
   padding:11px;border-radius:13px;background:linear-gradient(150deg,#2a2418,#221d12);
   border:1px solid #6b5628;color:#f0d68f;font-size:12px;font-weight:800;margin-top:4px;}
 .pass-premium-on .ic{width:16px;height:16px;color:#7fc98d;}
+
+/* ===== v94: игра на всю ширину экрана =====
+   Раньше #app был зажат в 520px и центрирован — на десктопе VK
+   по бокам оставались чёрные полосы. Теперь тянется по контейнеру,
+   но с разумным пределом на очень широких мониторах. */
+#app{max-width:100%;}
+@media (min-width:1000px){
+  #app{max-width:900px;}
+  /* на широком экране содержимое не должно растягиваться в кашу */
+  #screen{padding-left:20px;padding-right:20px;}
+}
+@media (min-width:1400px){
+  #app{max-width:1040px;}
+}
 </style>
 </head>
 <body>
