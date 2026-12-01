@@ -85,8 +85,17 @@ function handlePayment(params, env){
     return { error: { error_code: 4, error_msg: 'wrong app', critical: true } };
   }
 
+  /* КРИТИЧНО: пока приложение не прошло модерацию, VK шлёт уведомления
+     с суффиксом _test: get_item_test / order_status_change_test.
+     Без этого окно оплаты падало с ошибкой 410 и «Оплата не прошла». */
+  const nt = String(notification_type || '');
+  const kind = nt.replace(/_test$/, '');
+  const isTest = nt !== kind;
+
+  if (isTest) console.log('ТЕСТОВЫЙ режим (приложение не прошло модерацию)');
+
   /* Шаг 2 схемы VK: игрок открыл окно оплаты — отдаём название и цену */
-  if (notification_type === 'get_item'){
+  if (kind === 'get_item'){
     const it = ITEMS[item];
     if (!it){
       console.error('неизвестный товар:', item);
@@ -97,12 +106,15 @@ function handlePayment(params, env){
   }
 
   /* Шаг 4: оплата прошла либо отменена */
-  if (notification_type === 'order_status_change'){
-    if (String(status) === '1'){
+  if (kind === 'order_status_change'){
+    /* VK присылает status='chargeable' (а не '1'). Принимаем оба варианта
+       и старые числовые значения — формат менялся между версиями API. */
+    const st = String(status || '').toLowerCase();
+    if (st === 'chargeable' || st === '1' || st === 'success'){
       /* Товар выдаёт клиент сразу после закрытия окна оплаты.
          Здесь фиксируем факт оплаты в логах функции — этого достаточно,
          чтобы разобрать любой спор с пользователем. */
-      console.log(`ОПЛАЧЕНО: user=${user_id} item=${item} order=${order_id}`);
+      console.log(`${isTest ? 'ОПЛАЧЕНО (тест)' : 'ОПЛАЧЕНО'}: user=${user_id} item=${item} order=${order_id}`);
       return { response: { order_id: order_id, app_order_id: order_id } };
     }
     console.log(`ОТМЕНЕНО: user=${user_id} item=${item} order=${order_id} status=${status}`);
@@ -110,7 +122,7 @@ function handlePayment(params, env){
   }
 
   /* Неизвестный тип — не роняем VK, отвечаем пустым успехом */
-  console.log('неизвестный notification_type:', notification_type);
+  console.log('неизвестный notification_type:', notification_type, '(распознано как:', kind + ')');
   return { response: {} };
 }
 
