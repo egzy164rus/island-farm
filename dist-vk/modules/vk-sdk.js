@@ -43,14 +43,29 @@ const VK_skuOf = id => (typeof YA_SKU !== 'undefined' ? YA_SKU[id] : id) || id;
 async function VKA_init(){
   /* Внутри VK? Определяем по хосту + наличию моста.
      Для отладки: ?vk_debug=1 или localStorage.vkForce='1' */
-  const inVK = /(^|\.)vk\.(com|ru)$/.test(location.hostname)
+  /* v93: КРИТИЧНО. Внутри VK Mini App игра живёт в iframe на github.io —
+     hostname НЕ vk.com. Старая проверка по хосту давала false, игра выходила
+     ДО VKWebAppInit, и VK вечно крутил спиннер загрузки.
+     Правильный признак: мы в iframe И мост присутствует. */
+  const inFrame = (()=>{ try { return window.self !== window.top; } catch(e){ return true; } })();
+  const inVKHost = /(^|\.)vk\.(com|ru)$/.test(location.hostname)
             || /(^|\.)userapi\.com$/.test(location.hostname)
             || /(^|\.)vk-apps\.com$/.test(location.hostname);
+  /* Признак VK: параметры запуска в URL (vk_app_id, vk_user_id, vk_platform…).
+     На Яндекс Играх iframe тоже есть, поэтому одного inFrame мало —
+     защищаемся от ложного срабатывания через наличие YaGames. */
   const forced = /[?&]vk_debug=1/.test(location.search)
               || (()=>{ try { return localStorage.getItem('vkForce') === '1'; } catch(e){ return false; } })();
+  const hasVkParams = /[?&]vk_/.test(location.search);
+  const yaPresent = typeof window.YaGames !== 'undefined';
+  const inVK = inVKHost || hasVkParams || forced || (inFrame && !yaPresent && !!window.vkBridge);
 
   const bridge = window.vkBridge || window.vkConnect;
-  if ((!inVK && !forced) || !bridge) return VKA;
+  if ((!inVK && !forced) || !bridge){
+    /* Полезно при отладке на площадке: видно, почему мост не поднялся */
+    console.log('[VK] пропуск инициализации:', { inFrame, inVKHost, hasVkParams, yaPresent, forced, bridge: !!bridge });
+    return VKA;
+  }
 
   try {
     VKA.bridge = bridge;
@@ -219,11 +234,17 @@ async function VKA_buy(item){
     /* v92: мост отклоняет промис объектом {error_type, error_data, error_msg},
        а не Error. Старый код читал e.message — там пусто, и любая отмена
        выглядела как «оплата недоступна». Разбираем все поля. */
-    const msg = String(
-      (e && (e.error_msg || e.message || e.error_type || e.error_data && e.error_data.error_msg)) ||
-      (typeof e === 'string' ? e : '') || 'unknown'
-    );
-    const code = (e && (e.error_code || e.error_type)) || '';
+    /* Поля могут быть строками ИЛИ вложенными объектами — собираем всё
+       в одну строку поиска, чтобы не зависеть от формы ответа. */
+    const flat = (v) => {
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'string') return v;
+      if (typeof v === 'object'){ try { return JSON.stringify(v); } catch(_) { return ''; } }
+      return String(v);
+    };
+    const msg = flat(e && (e.error_msg || e.message || e.error_type ||
+                  (e.error_data && (e.error_data.error_msg || e.error_data)))) || flat(e) || 'unknown';
+    const code = flat(e && (e.error_code || e.error_type));
     if (/cancel|closed by user|user_cancel|отмен/i.test(msg + ' ' + code)) {
       return { ok:false, reason:'cancelled' };
     }
