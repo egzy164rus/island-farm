@@ -3668,6 +3668,10 @@ body.vk-light{background:#eef1ec;}
 .privacy-item b{display:block;font-size:11px;color:#dfe8d6;margin-bottom:3px;}
 .privacy-item p{font-size:10px;line-height:1.5;color:#9fae9a;margin:0;}
 .privacy-date{font-size:9px;color:#7f8d7a;text-align:right;margin:6px 0 0;}
+.privacy-item a,.consent-small a{color:#a9d8ae;text-decoration:underline;text-underline-offset:2px;
+  font-weight:800;word-break:break-word;}
+.privacy-item a:visited,.consent-small a:visited{color:#a9d8ae;}
+.privacy-item a:active,.consent-small a:active{color:#f3d9a4;}
 </style>
 </head>
 <body>
@@ -10238,8 +10242,8 @@ function PRIVACY_text(){
     { h:'Передача третьим лицам', p:'Мы не продаём и не передаём твои данные рекламным сетям. Платёжные операции обрабатывает исключительно платформа (VK или Яндекс).' },
     { h:'Реклама', p:'В игре нет рекламных сетей и трекеров. Если реклама появится, она будет помечена, а показ можно будет отключить.' },
     { h:'Сколько храним', p:'Пока ты играешь. Прогресс можно удалить в любой момент — кнопка «Сбросить прогресс» в настройках.' },
-    { h:'Твои права', p:'Ты можешь запросить удаление своих данных и задать любой вопрос. Ответим не дольше чем за 7 дней.' },
-    { h:'Контакты', p:'Укажите здесь ваш e-mail или ссылку на сообщество ВКонтакте — это обязательно для модерации.' },
+    { h:'Твои права', p:'Ты можешь запросить удаление своих данных или задать любой вопрос — контакты ниже. Прогресс удаляется кнопкой «Сбросить прогресс» в настройках.' },
+    { h:'Контакты', p:'Пишите на maks74rus@vk.com или в сообществе <a href="https://vk.com/gavan_games" target="_blank" rel="noopener">vk.com/gavan_games</a>. Отвечаем не дольше 7 дней.' },
   ];
 }
 function PRIVACY_open(){
@@ -10305,7 +10309,7 @@ function CONSENT_show(silent){
     <div class="consent-card">
       <div class="consent-title">${ic('shield')} Данные и сохранения</div>
       <p class="consent-text">Игра сохраняет прогресс в твоём аккаунте, чтобы ферма не потерялась при смене устройства. Для этого нужны имя, аватар и идентификатор — мы не передаём их третьим лицам и не используем для рекламы.</p>
-      <p class="consent-text consent-small">Подробнее: <button class="consent-link" onclick="App.openPrivacy()">политика конфиденциальности</button></p>
+      <p class="consent-text consent-small">Подробнее: <button class="consent-link" onclick="App.openPrivacy()">политика конфиденциальности</button> · вопросы: <a class="consent-link" href="https://vk.com/gavan_games" target="_blank" rel="noopener">vk.com/gavan_games</a></p>
       <button class="btn btn-primary btn-block" onclick="CONSENT_accept()">${ic('check')} Согласен, сохранять в аккаунте</button>
       <button class="btn btn-ghost btn-block btn-sm" onclick="CONSENT_decline()">Играть без сохранения</button>
     </div>`;
