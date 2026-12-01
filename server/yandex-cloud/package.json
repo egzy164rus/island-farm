@@ -1,0 +1,8 @@
+{
+  "name": "island-farm-vk-payments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Приём платежей VK для игры «Островная ферма» — функция Yandex Cloud",
+  "main": "index.js",
+  "engines": { "node": ">=18" }
+}
