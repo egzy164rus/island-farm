@@ -1,6 +1,6 @@
 {
   "appId": "com.farm.island",
-  "appName": "Островная ферма",
+  "appName": "Хуторок",
   "webDir": ".",
   "server": {
     "androidScheme": "https"

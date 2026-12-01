@@ -61,7 +61,7 @@ const CARD_SET = [
   { id:'biogas',  name:'Чистый биогаз',   icon:'zap',    r:'rare' },
   { id:'flour',   name:'Мельничная мука', icon:'sack',   r:'rare' },
   { id:'clothes', name:'Тёплая одежда',   icon:'shirt',  r:'epic' },
-  { id:'gem',     name:'Островной самоцвет',icon:'gem',  r:'epic' },
+  { id:'gem',     name:'Хуторской самоцвет',icon:'gem',  r:'epic' },
   { id:'tractor', name:'Старый трактор',  icon:'tractor',r:'epic' },
   { id:'mill',    name:'Каменная мельница',icon:'windmill',r:'epic' },
   { id:'cow',     name:'Породистая корова',icon:'cow',   r:'epic' },

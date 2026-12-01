@@ -2,7 +2,7 @@
   "name": "island-farm",
   "version": "1.0.0",
   "private": true,
-  "description": "Островная ферма — мобильный фермерский симулятор (браузер + Android)",
+  "description": "Хуторок — мобильный фермерский симулятор (браузер + Android)",
   "scripts": {
     "sync": "npx cap sync",
     "android": "npx cap open android"
