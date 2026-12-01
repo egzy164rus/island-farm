@@ -3711,6 +3711,50 @@ body.vk-light{background:#eef1ec;}
   background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%);pointer-events:none;}
 .wl-hint{margin:12px 0 0;font-size:11.5px;line-height:1.45;color:#8ba484;text-align:center;}
 .wl-hint b{color:#f0cf8a;font-weight:800;}
+/* ===== v91: Фермерский пропуск — две ветки ===== */
+.pass-legend{display:flex;gap:14px;justify-content:center;margin:10px 0 8px;
+  font-size:10.5px;font-weight:700;color:#9fb098;}
+.pass-legend span{display:inline-flex;align-items:center;gap:4px;}
+.pass-legend .ic{width:13px;height:13px;}
+.pass-claimall{margin-bottom:8px;}
+
+.pass-rows{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px;}
+.pass-row{display:grid;grid-template-columns:26px 1fr 1fr;gap:6px;align-items:stretch;}
+.pass-row.reach .pt-lvl.on{background:linear-gradient(180deg,#c9a44e,#8f6f2a);color:#241d0c;
+  box-shadow:0 0 12px rgba(240,214,143,.5);}
+
+.pt-lvl{display:flex;align-items:center;justify-content:center;border-radius:9px;
+  background:#232f26;border:1px solid #3a4a3c;font-size:11px;font-weight:900;color:#6d7d68;}
+
+.pt-cell{display:flex;align-items:center;gap:6px;min-width:0;
+  border-radius:10px;padding:7px 8px;border:1px solid #33412f;background:#1f2a22;
+  font-family:inherit;text-align:left;cursor:pointer;transition:transform .1s,border-color .15s;}
+.pt-cell .pt-c-ic{display:flex;flex:none;}
+.pt-cell .pt-c-ic .ic{width:14px;height:14px;}
+.pt-cell .pt-c-txt{font-size:9.5px;font-weight:700;line-height:1.25;color:#c8d4c0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pt-cell.free{background:#1e2a20;border-color:#33482f;}
+.pt-cell.free .pt-c-ic .ic{color:#e8c078;}
+.pt-cell.premium{background:linear-gradient(150deg,#2a2418,#221d12);border-color:#5b4a22;}
+.pt-cell.premium .pt-c-ic .ic{color:#8fd3f4;}
+.pt-cell.premium .pt-c-txt{color:#f0e2bb;}
+
+.pt-cell.ready{border-color:#e8c078;box-shadow:0 0 0 1px rgba(232,192,120,.4),0 0 14px rgba(232,192,120,.25);
+  animation:passReady 1.8s ease-in-out infinite;}
+.pt-cell.premium.ready{border-color:#8fd3f4;box-shadow:0 0 0 1px rgba(143,211,244,.45),0 0 14px rgba(143,211,244,.3);}
+@keyframes passReady{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+.pt-cell:active{transform:scale(.97);}
+.pt-cell.got{opacity:.5;border-color:#2f4a33;}
+.pt-cell.got .pt-c-ic .ic{color:#7fc98d;}
+.pt-cell.locked{opacity:.45;filter:grayscale(.55);}
+.pt-cell:disabled{cursor:default;}
+
+.pass-buy{margin-top:4px;}
+.pass-buy-hint{text-align:center;font-size:10px;color:#8b9a86;margin-top:6px;}
+.pass-premium-on{display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px;border-radius:13px;background:linear-gradient(150deg,#2a2418,#221d12);
+  border:1px solid #6b5628;color:#f0d68f;font-size:12px;font-weight:800;margin-top:4px;}
+.pass-premium-on .ic{width:16px;height:16px;color:#7fc98d;}
 </style>
 </head>
 <body>
@@ -10537,15 +10581,21 @@ const FAIR_EVENTS = [
 
 /* Фермерский пропуск (пока без оплаты — только прогресс и награды) */
 const PASS_TRACKS = [
-  { level:1,  free:{coins:200},              premium:{gems:2} },
-  { level:2,  free:{coins:300},              premium:{coins:600} },
-  { level:3,  free:{gems:1},                 premium:{skin:'autumn'} },
-  { level:4,  free:{coins:400},              premium:{gems:3} },
-  { level:5,  free:{coins:500},              premium:{coins:1200} },
-  { level:6,  free:{gems:2},                 premium:{skin:'winter'} },
-  { level:7,  free:{coins:700},              premium:{gems:5} },
-  { level:8,  free:{coins:900},              premium:{skin:'gold'} },
+  { level:1,  free:{coins:200},    premium:{gems:5} },
+  { level:2,  free:{coins:300},    premium:{coins:1500} },
+  { level:3,  free:{gems:1},       premium:{pack:'fert', qty:3} },
+  { level:4,  free:{coins:400},    premium:{gems:8} },
+  { level:5,  free:{coins:500},    premium:{skin:'autumn'} },
+  { level:6,  free:{gems:2},       premium:{coins:2500} },
+  { level:7,  free:{coins:700},    premium:{pack:'boost', qty:3} },
+  { level:8,  free:{coins:900},    premium:{gems:12} },
+  { level:9,  free:{coins:1200},   premium:{skin:'winter'} },
+  { level:10, free:{gems:3},       premium:{coins:4000} },
+  { level:11, free:{coins:1500},   premium:{pack:'energy', qty:5} },
+  { level:12, free:{gems:5},       premium:{skin:'gold'} },
 ];
+/* Премиум-пропуск: цена в самоцветах. Куплен один раз на сезон. */
+const PASS_PREMIUM_PRICE = 250;
 const PASS_XP_PER_LEVEL = 100;
 
 /* Достижения */
@@ -10943,22 +10993,103 @@ function RET_passProgress(){
   if (lvl >= PASS_TRACKS.length) return 1;
   return (xp % PASS_XP_PER_LEVEL) / PASS_XP_PER_LEVEL;
 }
-function RET_claimPass(track, level){
-  const P = S.ret.pass;
-  const tier = PASS_TRACKS.find(t=>t.level===level);
-  if (!tier) return;
-  const list = track==='premium' ? P.premiumClaimed : P.freeClaimed;
-  if (list.includes(level)) return;
-  if (level > RET_passLevel()-1 && level > RET_passLevel()) { toast('Ещё не достигнуто', 'bad', 'lock'); return; }
-  if (list.includes(level)) return;
-  const reward = tier[track];
-  if (track==='premium' && !P.premium){ toast('Премиум-пропуск не активирован', 'bad', 'star'); return; }
-  list.push(level);
+/* Пропуск: выдать награду одной записи трека */
+function PASS_grant(reward){
+  if (!reward) return;
   if (reward.coins) addCoins(reward.coins);
   if (reward.gems) S.gems += reward.gems;
   if (reward.skin) S.ret.skin = reward.skin;
-  toast(`Пропуск: ${reward.coins?`+${fmt(reward.coins)} монет`:''}${reward.gems?` +${reward.gems} ${gemWord(reward.gems)}`:''}${reward.skin?' + скин':''}`, 'good', 'gift');
-  sfx.good(); save(); renderAll();
+  if (reward.pack){
+    const pu = PUR_init();
+    if (reward.pack === 'fert')   pu.fert   += (reward.qty||1);
+    if (reward.pack === 'boost')  pu.boost  += (reward.qty||1);
+    if (reward.pack === 'repair') pu.repair += (reward.qty||1);
+    if (reward.pack === 'energy') pu.energy  = (pu.energy||0) + (reward.qty||1);
+  }
+}
+
+function PASS_rewardText(reward){
+  if (!reward) return '';
+  const parts = [];
+  if (reward.coins) parts.push('+' + fmt(reward.coins) + ' монет');
+  if (reward.gems)  parts.push('+' + reward.gems + ' ' + gemWord(reward.gems));
+  if (reward.skin)  parts.push('скин «' + (SKIN_NAMES[reward.skin] || reward.skin) + '»');
+  if (reward.pack)  parts.push(PASS_PACK_NAMES[reward.pack] + ' ×' + (reward.qty||1));
+  return parts.join(' · ');
+}
+const PASS_PACK_NAMES = { fert:'Удобрение', boost:'Ускорение', repair:'Ремкомплект', energy:'Энергетик' };
+const SKIN_NAMES = { autumn:'Осень', winter:'Зима', gold:'Золото' };
+
+/* Сколько уровней открыто: наигранных (по XP) */
+function PASS_unlocked(){ return Math.max(0, RET_passLevel() - 1); }
+
+/* Забрать награду уровня. track: 'free' | 'premium' */
+function PASS_claim(track, level){
+  const P = S.ret.pass;
+  const tier = PASS_TRACKS.find(t => t.level === level);
+  if (!tier) return { ok:false, reason:'no-tier' };
+
+  const list = track === 'premium' ? P.premiumClaimed : P.freeClaimed;
+  if (list.includes(level)) return { ok:false, reason:'claimed' };
+  if (level > PASS_unlocked()) return { ok:false, reason:'locked' };
+
+  if (track === 'premium' && !P.premium){
+    toast('Сначала открой премиум-ветку', '', 'star');
+    return { ok:false, reason:'no-premium' };
+  }
+
+  list.push(level);
+  PASS_grant(tier[track]);
+
+  sfx.reward(); buzz(45); FX.confetti();
+  toast('Пропуск: ' + PASS_rewardText(tier[track]), 'good', 'gift');
+  save(); renderAll();
+  return { ok:true };
+}
+
+/* Забрать всё доступное разом — игрок не должен тапать 20 раз */
+function PASS_claimAll(track){
+  const P = S.ret.pass;
+  if (track === 'premium' && !P.premium){ toast('Премиум-ветка не открыта', 'bad', 'star'); return 0; }
+  const list = track === 'premium' ? P.premiumClaimed : P.freeClaimed;
+  let n = 0, coins = 0, gems = 0;
+  for (const t of PASS_TRACKS){
+    if (t.level > PASS_unlocked()) break;
+    if (list.includes(t.level)) continue;
+    list.push(t.level);
+    const r = t[track];
+    PASS_grant(r);
+    if (r && r.coins) coins += r.coins;
+    if (r && r.gems)  gems += r.gems;
+    n++;
+  }
+  if (!n){ toast('Нечего забирать', '', 'check'); return 0; }
+  sfx.reward(); sfx.levelup(); buzz([30,50,30]); FX.confetti();
+  toast('Пропуск: +' + fmt(coins) + ' монет' + (gems ? ' · +' + gems + ' ' + gemWord(gems) : ''), 'good', 'gift');
+  save(); renderAll();
+  return n;
+}
+
+/* Открыть премиум-ветку за самоцветы */
+function PASS_buyPremium(){
+  const P = S.ret.pass;
+  if (P.premium){ toast('Премиум уже открыт', '', 'check'); return; }
+  if ((S.gems||0) < PASS_PREMIUM_PRICE){
+    toast('Нужно ' + PASS_PREMIUM_PRICE + ' самоцветов. У тебя ' + (S.gems||0), 'bad', 'gem');
+    return;
+  }
+  S.gems -= PASS_PREMIUM_PRICE;
+  P.premium = true;
+  P.premiumBoughtAt = Date.now();
+  sfx.levelup(); buzz([40,70,40]); FX.confetti();
+  toast('Премиум-пропуск открыт! Забери награды', 'good', 'medal');
+  save(); renderAll();
+}
+
+/* Старый вход оставляем рабочим */
+function RET_claimPass(track, level){
+  const r = PASS_claim(track, level);
+  if (!r.ok && r.reason === 'claimed') toast('Уже забрано', '', 'check');
 }
 
 /* ---------------- МАППИНГ ЭМОДЗИ ---------------- */
@@ -11323,25 +11454,67 @@ function RET_renderFarm(){
 function RET_renderPassCard(){
   const P = S.ret.pass;
   const lvl = RET_passLevel();
+  const unlocked = PASS_unlocked();
   const pct = Math.round(RET_passProgress()*100);
-  const tiers = PASS_TRACKS.map(t=>{
-    const reached = lvl > t.level;
-    return `<div class="pass-tier ${reached?'reached':''}">
-      <div class="pt-lvl">${t.level}</div>
-      <div class="pt-ic">${ic(t.free.gems?'gem':'coin')}</div>
-      <div class="pt-rw">${t.free.gems?`+${t.free.gems} гем`:`+${fmt(t.free.coins)}`}</div>
+  const nextXp = PASS_XP_PER_LEVEL - ((P.xp||0) % PASS_XP_PER_LEVEL);
+
+  const row = (t) => {
+    const reach = t.level <= unlocked;
+    const freeGot = P.freeClaimed.includes(t.level);
+    const premGot = P.premiumClaimed.includes(t.level);
+    const freeRew = t.free, premRew = t.premium;
+    const canFree = reach && !freeGot;
+    const canPrem = reach && !premGot && P.premium;
+
+    const cell = (kind, rew, got, can, locked) => {
+      const icon = rew.gems ? 'gem' : rew.skin ? 'star' : rew.pack ? 'box' : 'coin';
+      return `<button class="pt-cell ${kind} ${got?'got':''} ${can?'ready':''} ${locked?'locked':''}"
+        ${can ? `onclick="event.stopPropagation();App.passClaim('${kind}',${t.level})"` : 'disabled'}>
+        <span class="pt-c-ic">${ic(got ? 'check' : icon)}</span>
+        <span class="pt-c-txt">${PASS_rewardText(rew)}</span>
+      </button>`;
+    };
+
+    return `<div class="pass-row ${reach?'reach':''}">
+      <div class="pt-lvl ${reach?'on':''}">${t.level}</div>
+      ${cell('free', freeRew, freeGot, canFree, !reach)}
+      ${cell('premium', premRew, premGot, canPrem, !reach || !P.premium)}
     </div>`;
-  }).join('');
+  };
+
+  /* сколько наград висит незабранными */
+  const claimableFree = PASS_TRACKS.filter(t => t.level <= unlocked && !P.freeClaimed.includes(t.level)).length;
+  const claimablePrem = P.premium ? PASS_TRACKS.filter(t => t.level <= unlocked && !P.premiumClaimed.includes(t.level)).length : 0;
+
+  const premiumBtn = P.premium
+    ? `<div class="pass-premium-on">${ic('check')} Премиум-ветка открыта · награды ×2</div>`
+    : `<button class="btn btn-gold btn-block pass-buy" onclick="App.passBuy()">
+         ${ic('gem')} Открыть премиум · ${PASS_PREMIUM_PRICE} самоцветов
+       </button>
+       <div class="pass-buy-hint">Вернёт в 4 раза больше: скины, паки и самоцветы</div>`;
 
   return `
-    <div class="sec-title"><h3>${ic('medal')} Фермерский пропуск</h3><small>Сезон 1</small></div>
+    <div class="sec-title"><h3>${ic('medal')} Фермерский пропуск</h3><small>Сезон ${P.season||1}</small></div>
     <div class="pass-card">
-      <div class="pass-head">${ic('star')}<b>Уровень ${lvl}</b><small>${P.xp||0} / ${PASS_XP_PER_LEVEL} XP</small></div>
+      <div class="pass-head">${ic('star')}<b>Уровень ${lvl}</b>
+        <small>${nextXp > 0 ? 'до следующего ' + nextXp + ' XP' : 'всё пройдено'}</small></div>
       <div class="pass-bar"><i style="width:${pct}%"></i></div>
-      <div class="muted-small">Очки опыта дают любые действия: урожай, заказы, продажи, уход за животными.</div>
-      <div class="pass-tiers">${tiers}</div>
+      <div class="muted-small">Опыт дают любые действия: урожай, заказы, продажи, уход за животными.</div>
     </div>
-    <div style="margin-top:10px"><button class="btn btn-ghost btn-block btn-sm" onclick="App.passInfo()">${ic('info')} Как получить премиум?</button></div>
+
+    <div class="pass-legend">
+      <span>${ic('coin')} Обычная ветка</span>
+      <span>${ic('gem')} Премиум</span>
+    </div>
+
+    ${claimableFree ? `<button class="btn btn-primary btn-block btn-sm pass-claimall" onclick="App.passClaimAll('free')">
+        ${ic('gift')} Забрать обычные награды · ${claimableFree}</button>` : ''}
+    ${claimablePrem ? `<button class="btn btn-gold btn-block btn-sm pass-claimall" onclick="App.passClaimAll('premium')">
+        ${ic('gift')} Забрать премиум · ${claimablePrem}</button>` : ''}
+
+    <div class="pass-rows">${PASS_TRACKS.map(row).join('')}</div>
+
+    ${premiumBtn}
     ${RET_renderAchievements()}
   `;
 }
@@ -11642,7 +11815,10 @@ function RET_installHooks(){
       waterPen(id){ RET_penCare(id,'water'); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
       cleanPen(id){ RET_penCare(id,'clean'); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
       collectPen(id){ collectBuilding(id); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
-      passInfo(){ openDialog(`<div style="text-align:center"><div class="big-pet">${ic("medal")}</div><h2 style="justify-content:center">Фермерский пропуск</h2><p class="muted">Пока прототип: награды выдаются автоматически за очки опыта. В финальной версии появится премиум-ветка за самоцветы.</p><button class="btn btn-primary btn-block" onclick="App.closeModal()">Понятно</button></div>`); }
+      passInfo(){ openDialog(`<div style="text-align:center"><div class="big-pet">${ic("medal")}</div><h2 style="justify-content:center">Фермерский пропуск</h2><p class="muted">Каждое действие в игре даёт опыт пропуска. Уровень за уровнем открываются награды.</p><p class="muted">Обычная ветка бесплатна. Премиум открывается за ${PASS_PREMIUM_PRICE} самоцветов и даёт награды вдвое ценнее.</p><button class="btn btn-primary btn-block" onclick="App.closeModal()">Понятно</button></div>`); },
+  passClaim(track, level){ sfx.click(); PASS_claim(track, level); },
+  passClaimAll(track){ sfx.click(); PASS_claimAll(track); },
+  passBuy(){ sfx.click(); PASS_buyPremium(); },
     });
   }
 
