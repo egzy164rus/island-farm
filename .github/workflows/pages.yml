@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html sw.js manifest.webmanifest .nojekyll _site/
-          cp -r art modules _site/
+          cp -r art modules vk-assets _site/
           cp icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png _site/ 2>/dev/null || true
           ls -la _site
           du -sh _site
