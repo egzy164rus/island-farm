@@ -216,9 +216,24 @@ async function VKA_buy(item){
        для пользователя, который только что заплатил, товар нужен сразу. */
     return { ok: true, pending: true, result: res };
   } catch(e){
-    const msg = String(e && e.message || e);
-    if (/cancel/i.test(msg)) return { ok:false, reason:'cancelled' };
-    return { ok:false, reason:'failed', message: msg };
+    /* v92: мост отклоняет промис объектом {error_type, error_data, error_msg},
+       а не Error. Старый код читал e.message — там пусто, и любая отмена
+       выглядела как «оплата недоступна». Разбираем все поля. */
+    const msg = String(
+      (e && (e.error_msg || e.message || e.error_type || e.error_data && e.error_data.error_msg)) ||
+      (typeof e === 'string' ? e : '') || 'unknown'
+    );
+    const code = (e && (e.error_code || e.error_type)) || '';
+    if (/cancel|closed by user|user_cancel|отмен/i.test(msg + ' ' + code)) {
+      return { ok:false, reason:'cancelled' };
+    }
+    if (/not_enough|insufficient|not enough|no_money|no money|not_enough_votes|balance/i.test(msg + ' ' + code)) {
+      return { ok:false, reason:'no-money', message: msg };
+    }
+    if (/no_such_item|item not found|unknown item/i.test(msg + ' ' + code)) {
+      return { ok:false, reason:'no-sku', message: msg };
+    }
+    return { ok:false, reason:'failed', message: msg, code };
   }
 }
 
@@ -253,6 +268,13 @@ function VKA_installAdapters(){
         return;
       }
       if (res.reason === 'cancelled'){ toast('Покупка отменена', '', 'info'); return; }
+      if (res.reason === 'no-money'){ toast('Не хватает голосов VK', 'bad', 'coin'); return; }
+      if (res.reason === 'no-sku'){
+        /* Товар ещё не настроен на стороне VK — не пугаем игрока */
+        toast('Этот товар скоро появится', '', 'box');
+        return;
+      }
+      console.warn('[VK] оплата не прошла:', res.reason, res.message, res.code);
       toast('Оплата недоступна. Попробуй позже', 'bad', 'info');
     }).catch(() => {
       if (btn) btn.classList.remove('is-loading');
