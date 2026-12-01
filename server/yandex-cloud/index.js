@@ -45,6 +45,9 @@ const ITEMS = {
   perk_no_ads:        { title: 'Без рекламы навсегда', price: 42 },
 };
 
+/* Картинка товара в окне оплаты VK (рекомендуемый размер 75×75) */
+const PHOTO_URL = 'https://egzy164rus.github.io/island-farm/vk-assets/item-75.png';
+
 /* ---------- ПОДПИСЬ ----------
    VK подписывает запрос: md5(отсортированные «ключ=значение» + секрет).
    Без проверки любой пришлёт «я купил всё». */
@@ -94,15 +97,24 @@ function handlePayment(params, env){
 
   if (isTest) console.log('ТЕСТОВЫЙ режим (приложение не прошло модерацию)');
 
-  /* Шаг 2 схемы VK: игрок открыл окно оплаты — отдаём название и цену */
+  /* Шаг 2 схемы VK: игрок открыл окно оплаты — отдаём название и цену.
+     ВАЖНО: полный ответ по спецификации VK содержит item_id, photo_url и
+     expiration. Без expiration платформа кэширует ответ на 3600 секунд —
+     и после любого сбоя игрок час видел старое ошибочное состояние. */
   if (kind === 'get_item'){
     const it = ITEMS[item];
     if (!it){
       console.error('неизвестный товар:', item);
       return { error: { error_code: 20, error_msg: 'unknown item', critical: true } };
     }
-    console.log(`get_item: ${item} → ${it.price} голосов`);
-    return { response: { title: it.title, price: it.price } };
+    console.log(`get_item: ${item} → ${it.price} голосов (${isTest ? 'тест' : 'боевой'})`);
+    return { response: {
+      item_id: item,                 /* идентификатор товара в приложении */
+      title: it.title,
+      price: it.price,
+      photo_url: PHOTO_URL,
+      expiration: 0,                 /* 0 = не кэшировать: цены и режим меняются */
+    } };
   }
 
   /* Шаг 4: оплата прошла либо отменена */
