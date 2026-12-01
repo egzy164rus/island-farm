@@ -3701,6 +3701,16 @@ body.vk-light{background:#eef1ec;}
 .crop-pick{align-self:start !important;padding:7px 4px 8px !important;font-size:11px !important;line-height:1.25;}
 .crop-pick .plant-ic{width:38px !important;height:38px !important;margin:0 auto 3px !important;}
 .crop-pick br+small{display:inline-block;font-size:9.5px;opacity:.72;line-height:1.3;}
+/* ===== v89: приветствие — ближе к делу, без пустоты ===== */
+.welcome{align-items:center !important;}
+.wl-inner{padding-top:6vh !important;}
+.wl-lead{margin-bottom:18px !important;font-size:13px !important;color:#b6c9ae !important;}
+.wl-badge{margin-bottom:14px;}
+.wl-go{box-shadow:0 6px 0 #1f5c22,0 12px 26px rgba(46,125,50,.42),inset 0 1px 0 rgba(255,255,255,.45) !important;}
+.wl-go::after{content:'';position:absolute;inset:0;border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%);pointer-events:none;}
+.wl-hint{margin:12px 0 0;font-size:11.5px;line-height:1.45;color:#8ba484;text-align:center;}
+.wl-hint b{color:#f0cf8a;font-weight:800;}
 </style>
 </head>
 <body>
@@ -4815,7 +4825,7 @@ function COMP_collect(){
   if (Date.now() < c.startedAt + durMs(COMP_TIME)){ toast('Ещё не готово','', 'clock'); return 0; }
   c.ready = 0; c.startedAt = 0;
   c.compost += COMP_YIELD;
-  toast(`Компост готов: +${COMP_YIELD} 🍂`,'good','leaf'); sfx.good();
+  toast(`Компост готов: +${COMP_YIELD}`,'good','leaf'); sfx.good();
   save(); renderAll(); return COMP_YIELD;
 }
 function COMP_applyToField(fieldId){
@@ -8910,11 +8920,9 @@ function TUT2_checkBuildings(){
 function WELCOME_show(){
   const host = $('#overlay-root');
   if (!host) return;
-  const birds = [
-    { t:'Управляй', d:'Не руками, а командами: тапнул — техника работает по таймеру.' },
-    { t:'Продавай', d:'Цены меняются каждый день. Ищи момент, когда выгоднее.' },
-    { t:'Расширяй', d:'Поля, техника, животные и цеха — доход растёт сам.' },
-  ];
+  /* v89: вместо трёх абзацев — одна мысль и сразу действие.
+     Новый игрок не читает, он тапает. */
+  const birds = [];
   host.innerHTML = `
   <div class="welcome">
     ${MENU_bgHTML()}
@@ -8922,12 +8930,13 @@ function WELCOME_show(){
     <div class="wl-inner">
       <div class="wl-badge">${ic('wheat')} ХУТОРОК</div>
       <h1>Добро пожаловать<br>на хуторок!</h1>
-      <p class="wl-lead">Ты — управляющий. Техника работает сама, ты только отдаёшь команды.</p>
-      <div class="wl-points">
+      <p class="wl-lead">Одно поле уже созрело. Уберём его — и ты в деле.</p>
+      ${birds.length ? `<div class="wl-points">
         ${birds.map(b=>`<div class="wl-point"><span>${ic('check')}</span><div><b>${b.t}</b><small>${b.d}</small></div></div>`).join('')}
-      </div>
-      <button class="btn btn-primary btn-block wl-go" onclick="App.welcomeStart()">${ic('play')} Начать обучение</button>
+      </div>` : ''}
+      <button class="btn btn-primary btn-block wl-go" onclick="App.welcomeStart()">${ic('play')} Собрать первый урожай</button>
       <button class="wl-skip" onclick="App.tutSkip()">Пропустить и играть сразу</button>
+      <p class="wl-hint">Обучение — 8 коротких шагов. Награда: <b>+790 монет</b></p>
     </div>
   </div>`;
   sfx.good();
@@ -10847,10 +10856,10 @@ function RET_freeCare(){
 
 /* ---------------- ВЫДЕРЖКА НА СКЛАДЕ ---------------- */
 const AGING_TIERS = [
-  { key:'fresh',  name:'Свежий',   mult:1.0,  hours:0,   color:'#9fae9c', icon:'🌾' },
+  { key:'fresh',  name:'Свежий',   mult:1.0,  hours:0,   color:'#9fae9c', icon:'leaf' },
   { key:'aged1',  name:'Выдержка', mult:1.25, hours:2,   color:'#b5d48a', icon:'⏳' },
-  { key:'aged2',  name:'Выдержано',mult:1.55, hours:6,   color:'#e8c078', icon:'⭐' },
-  { key:'aged3',  name:'Элита',    mult:2.0,  hours:12,  color:'#f0d68f', icon:'🏆' },
+  { key:'aged2',  name:'Выдержано',mult:1.55, hours:6,   color:'#e8c078', icon:'star' },
+  { key:'aged3',  name:'Элита',    mult:2.0,  hours:12,  color:'#f0d68f', icon:'trophy' },
 ];
 
 function RET_agingTier(p){
@@ -11132,7 +11141,7 @@ function RET_renderBunker(){
 
 /* ---------- ЗАГОНЫ / ЖИВОТНЫЕ ---------- */
 function RET_renderPens(){
-  let html = `<div class="sec-title"><h3>${ic('cow')} Загоны</h3><small>${RET_freeCare() ? '🎉 Сегодня уход бесплатный' : 'Забота влияет на доход'}</small></div>`;
+  let html = `<div class="sec-title"><h3>${ic('cow')} Загоны</h3><small>${RET_freeCare() ? 'Сегодня уход бесплатный' : 'Забота влияет на доход'}</small></div>`;
   const owned = Object.keys(S.buildings).filter(id=>S.buildings[id].owned);
   const notOwned = Object.keys(S.buildings).filter(id=>!S.buildings[id].owned);
 
@@ -11615,7 +11624,10 @@ function RET_installHooks(){
     const res = PRE_rebirth();
     closeModal();
     if (!res){ toast('Не удалось', 'bad', 'info'); return; }
-    location.reload();
+    /* v89: не выдёргиваем игрока из игры мгновенно — даём момент торжества */
+    sfx.levelup(); buzz([40,70,40]); FX.confetti();
+    toast('Новое место — доход вырос!', 'good', 'star');
+    setTimeout(()=>location.reload(), 1200);
   },
       tut2Finish(){ TUT2_finish(); },
       welcomeStart(){ const h=$('#overlay-root'); if(h) h.innerHTML=''; S.welcomed = true; save(); TUT2_start(); renderAll(); },
@@ -11630,7 +11642,7 @@ function RET_installHooks(){
       waterPen(id){ RET_penCare(id,'water'); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
       cleanPen(id){ RET_penCare(id,'clean'); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
       collectPen(id){ collectBuilding(id); openDialog(`<h2>${ic('cow')} Загоны</h2>${RET_renderPens()}`); },
-      passInfo(){ openDialog(`<div style="text-align:center"><div class="big-emoji">🎖️</div><h2 style="justify-content:center">Фермерский пропуск</h2><p class="muted">Пока прототип: награды выдаются автоматически за очки опыта. В финальной версии появится премиум-ветка за самоцветы.</p><button class="btn btn-primary btn-block" onclick="App.closeModal()">Понятно</button></div>`); }
+      passInfo(){ openDialog(`<div style="text-align:center"><div class="big-pet">${ic("medal")}</div><h2 style="justify-content:center">Фермерский пропуск</h2><p class="muted">Пока прототип: награды выдаются автоматически за очки опыта. В финальной версии появится премиум-ветка за самоцветы.</p><button class="btn btn-primary btn-block" onclick="App.closeModal()">Понятно</button></div>`); }
     });
   }
 
@@ -11905,10 +11917,10 @@ function LIV_petBonus(){
 function LIV_petMood(){
   // настроение падает, если давно не кормили
   const hours = (Date.now() - (S.liv.pet.fed || Date.now())) / 3600000;
-  if (hours < 4) return { key:'happy',  label:'Сыт и весел',  mult:1.0,  icon:'😊' };
-  if (hours < 10) return { key:'ok',   label:'Скучает',      mult:0.85, icon:'😐' };
-  if (hours < 24) return { key:'sad',  label:'Голодный',     mult:0.6,  icon:'😟' };
-  return { key:'bad', label:'Совсем один', mult:0.35, icon:'😢' };
+  if (hours < 4) return { key:'happy',  label:'Сыт и весел',  mult:1.0,  icon:'check' };
+  if (hours < 10) return { key:'ok',   label:'Скучает',      mult:0.85, icon:'clock' };
+  if (hours < 24) return { key:'sad',  label:'Голодный',     mult:0.6,  icon:'flame' };
+  return { key:'bad', label:'Совсем один', mult:0.35, icon:'heart' };
 }
 function LIV_petXP(n){
   const before = LIV_petStage().lvl;
@@ -12715,7 +12727,7 @@ function _legacy_openPet(){
     <div class="liv-pet-hero">
       ${LIV_petSVG()}
       <h2 style="justify-content:center;margin-top:4px">${p.name}</h2>
-      <p class="muted" style="font-size:11px">${stage.name} · ${mood.icon} ${mood.label}</p>
+      <p class="muted" style="font-size:11px">${stage.name} · ${ic(mood.icon)} ${mood.label}</p>
     </div>
     <div class="liv-pet-xp"><i style="width:${pct}%"></i></div>
     <div class="muted-small" style="display:flex;justify-content:space-between">
